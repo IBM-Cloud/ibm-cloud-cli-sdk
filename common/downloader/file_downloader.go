@@ -80,14 +80,14 @@ func (d *FileDownloader) DownloadTo(url string, outputName string) (dest string,
 	// path traversal via caller-supplied or server-supplied filenames.
 	absDir, err := filepath.Abs(d.SaveDir)
 	if err != nil {
-		return "", 0, fmt.Errorf("could not resolve download directory: %v", err)
+		return "", 0, fmt.Errorf("Could not resolve download directory: %v", err)
 	}
 	absDest, err := filepath.Abs(dest)
 	if err != nil {
-		return "", 0, fmt.Errorf("could not resolve output path: %v", err)
+		return "", 0, fmt.Errorf("Could not resolve output path: %v", err)
 	}
 	if !strings.HasPrefix(absDest+string(filepath.Separator), absDir+string(filepath.Separator)) {
-		return "", 0, fmt.Errorf("output path %q is outside the configured download directory", absDest)
+		return "", 0, fmt.Errorf("Output path %q is outside the configured download directory", absDest)
 	}
 
 	f, err := os.OpenFile(absDest, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
