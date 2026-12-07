@@ -106,6 +106,40 @@ func (suite *DownloadTestSuite) TestDownloadSaveDirNotSet() {
 	assert.Equal(filepath.Dir(dest), ".")
 }
 
+// TestDownload_TraversalInContentDisposition verifies that a server-supplied
+// Content-Disposition filename containing path traversal components is reduced
+// to a bare basename and written inside SaveDir, not outside it.
+func (suite *DownloadTestSuite) TestDownload_TraversalInContentDisposition() {
+	assert := assert.New(suite.T())
+
+	fileServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="../outside-marker.txt"`)
+		fmt.Fprint(w, "IBM-SDK-PATH-TRAVERSAL-MARKER")
+	}))
+	defer fileServer.Close()
+
+	dest, _, err := suite.downloader.Download(fileServer.URL)
+
+	assert.NoError(err)
+	assert.Equal(filepath.Join(suite.downloader.SaveDir, "outside-marker.txt"), dest)
+	// Must be inside SaveDir, not in the parent.
+	assert.Equal(suite.downloader.SaveDir, filepath.Dir(dest))
+}
+
+// TestDownloadTo_TraversalInCallerName verifies that a caller-supplied output
+// name containing path traversal components is rejected with an error.
+func (suite *DownloadTestSuite) TestDownloadTo_TraversalInCallerName() {
+	assert := assert.New(suite.T())
+
+	fileServer := CreateServerReturnContent("IBM-SDK-PATH-TRAVERSAL-MARKER")
+	defer fileServer.Close()
+
+	_, _, err := suite.downloader.DownloadTo(fileServer.URL, "../outside-caller.txt")
+
+	assert.Error(err)
+	assert.Contains(err.Error(), "is outside the configured download directory")
+}
+
 func (suite *DownloadTestSuite) TestDownloadRequestHeader() {
 	assert := assert.New(suite.T())
 
