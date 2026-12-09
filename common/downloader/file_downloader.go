@@ -4,6 +4,7 @@ package downloader
 import (
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -75,7 +76,21 @@ func (d *FileDownloader) DownloadTo(url string, outputName string) (dest string,
 	}
 	dest = filepath.Join(d.SaveDir, outputName)
 
-	f, err := os.OpenFile(filepath.Clean(dest), os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
+	// Verify the destination is canonically contained within SaveDir to prevent
+	// path traversal via caller-supplied or server-supplied filenames.
+	absDir, err := filepath.Abs(d.SaveDir)
+	if err != nil {
+		return "", 0, fmt.Errorf("Could not resolve download directory: %v", err)
+	}
+	absDest, err := filepath.Abs(dest)
+	if err != nil {
+		return "", 0, fmt.Errorf("Could not resolve output path: %v", err)
+	}
+	if !strings.HasPrefix(absDest+string(filepath.Separator), absDir+string(filepath.Separator)) {
+		return "", 0, fmt.Errorf("Output path %q is outside the configured download directory", absDest)
+	}
+
+	f, err := os.OpenFile(absDest, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return dest, 0, err
 	}
@@ -155,14 +170,17 @@ func getFileNameFromHeader(header string) string {
 		return ""
 	}
 
-	for _, field := range strings.Split(header, ";") {
-		field = strings.TrimSpace(field)
-
-		if strings.HasPrefix(field, "filename=") {
-			name := strings.TrimLeft(field, "filename=")
-			return strings.Trim(name, `"`)
-		}
+	_, params, err := mime.ParseMediaType(header)
+	if err != nil {
+		return ""
 	}
 
-	return ""
+	name := params["filename"]
+	if name == "" {
+		return ""
+	}
+
+	// Reduce to a bare filename so that server-supplied path separators or
+	// relative components (e.g. "../bad") cannot escape the save directory.
+	return filepath.Base(name)
 }
