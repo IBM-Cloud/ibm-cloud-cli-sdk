@@ -11,7 +11,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/jedib0t/go-pretty/v6 v6.9.6
 	github.com/mattn/go-colorable v0.1.16
-	github.com/mattn/go-runewidth v0.0.33
+	github.com/mattn/go-runewidth v0.0.34
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	github.com/onsi/gomega v1.45.0
 	github.com/spf13/cobra v1.10.2
